@@ -8,7 +8,6 @@ from PIL import Image
 from transformers import ViTForImageClassification, ViTImageProcessor
 
 from src.models.vit import load_vit_model as _load_vit_model, get_car_class_name
-from src.utils.transforms import preprocess_for_vit
 
 # Глобальные переменные для хранения загруженной модели
 _vit_model: Optional[ViTForImageClassification] = None
@@ -36,7 +35,7 @@ def predict_vit(image: Image.Image) -> Tuple[str, float, float]:
     """
     start_time = time.time()
     
-    encoding = preprocess_for_vit(image, feature_extractor=_vit_feature_extractor)
+    encoding = _vit_feature_extractor(image, return_tensors="pt")
     pixel_values = encoding["pixel_values"].to(_device)
     
     with torch.no_grad():

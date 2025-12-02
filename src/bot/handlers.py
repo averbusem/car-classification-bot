@@ -1,6 +1,6 @@
 from aiogram import Router, types
-from aiogram.enums import ContentType
 from aiogram.filters import CommandStart
+from aiogram import F
 
 from src.services.async_wrapper import predict_vit_async
 from src.utils.io import load_image_from_bytes
@@ -20,7 +20,7 @@ async def start_cmd(
     )
 
 
-@router.message(lambda message: message.content_type == ContentType.PHOTO)
+@router.message(F.photo)
 async def handle_photo(message: types.Message):
     photo = message.photo[-1]
     
