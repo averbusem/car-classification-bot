@@ -41,6 +41,19 @@ car-classification-bot/
    ```
    BOT_TOKEN=свой_токен
    ```
+
+### Подготовка весов моделей
+
+**Важно:** файлы весов моделей (`vit_model.pth`, `resnet50_model.pth`) **не хранятся в репозитории** из‑за их размера. Пользователю нужно получить их самостоятельно с помощью ноутбуков.
+
+1. Откройте ноутбуки из папки `notebooks/`:
+   - `vision_transformer.ipynb` — обучение и сохранение `vit_model.pth`
+   - `resnet50.ipynb` — обучение и сохранение `resnet50_model.pth`
+2. Запустите ячейки обучения (при необходимости можно уменьшить количество эпох).
+3. Поместите сохраненные файлы весов в папку `saved_models/` в корне проекта:
+   - `saved_models/vit_model.pth`
+   - `saved_models/resnet50_model.pth`
+
 ### Установка зависимостей
 ```bash
 pip install -r requirements.txt
