@@ -15,8 +15,9 @@ async def start_cmd(
 ):
     return await message.answer(
         "Привет! 👋\n\n"
-        "Я могу распознать одну из 5 марок автомобилей: Audi, Bentley, BMW, Porsche, Toyota.\n\n"
-        "Пришлите фотографию автомобиля, и я дам прогноз от двух нейросетей"
+        "Я могу распознать одну из 5 марок автомобилей:\n"
+        "<b>Audi, Bentley, BMW, Porsche, Toyota.</b>\n\n"
+        "Пришлите <b>фотографию</b> автомобиля, и я дам прогноз от двух нейросетей"
     )
 
 
@@ -30,7 +31,7 @@ async def handle_photo(message: types.Message):
     
     brand, confidence, inference_time = await predict_vit_async(image)
     
-    response = (
+    await message.answer(
         "📊 Результаты распознавания:\n\n"
         f"🤖 Vision Transformer:\n"
         f"   Марка: {brand}\n"
@@ -38,5 +39,10 @@ async def handle_photo(message: types.Message):
         f"   Время обработки: {inference_time:.0f} ms\n\n"
         "📩 Присылайте новые фото, и я дам прогноз."
     )
-    
-    await message.answer(response)
+
+
+@router.message(F.text)
+async def handle_text(message: types.Message):
+    await message.answer(
+        "Пришлите <b>фотографию</b> автомобиля\n\n"
+    )

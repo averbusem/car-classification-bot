@@ -1,6 +1,5 @@
 """Vision Transformer модель для классификации автомобилей."""
 
-import os
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -20,8 +19,6 @@ DEFAULT_NUM_LABELS = 5
 
 def load_vit_model(
     model_path: Optional[str] = None,
-    model_name: str = DEFAULT_MODEL_NAME,
-    num_labels: int = DEFAULT_NUM_LABELS,
     device: Optional[torch.device] = None,
 ) -> Tuple[ViTForImageClassification, ViTImageProcessor]:
     """
@@ -29,8 +26,6 @@ def load_vit_model(
 
     Args:
         model_path: Путь к файлу с весами модели (.pth). Если None, используется путь из конфига.
-        model_name: Название базовой модели ViT (по умолчанию google/vit-base-patch16-224)
-        num_labels: Количество классов для классификации (по умолчанию 5)
         device: Устройство для загрузки модели (CPU/GPU). Если None, определяется автоматически.
 
     Returns:
@@ -42,29 +37,22 @@ def load_vit_model(
         FileNotFoundError: Если файл с весами модели не найден
         RuntimeError: Если не удалось загрузить модель
     """
-    # Определяем устройство
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    # Определяем путь к модели
-    if model_path is None:
-        model_path = Path(settings.VIT_MODEL_PATH)
-    else:
-        model_path = Path(model_path)
+    model_path = Path(model_path) if model_path else Path(settings.VIT_MODEL_PATH)
 
-    # Проверяем существование файла
-    if not os.path.exists(model_path):
+    if not model_path.exists():
         raise FileNotFoundError(
             f"Файл с весами модели не найден: {model_path}\n"
             f"Убедитесь, что модель обучена и сохранена в правильном месте."
         )
 
     try:
-        # Загружаем базовую модель ViT
         model = ViTForImageClassification.from_pretrained(
-            model_name,
-            num_labels=num_labels,
-            ignore_mismatched_sizes=True,  # Игнорируем несоответствие размеров, если есть
+            DEFAULT_MODEL_NAME,
+            num_labels=DEFAULT_NUM_LABELS,
+            ignore_mismatched_sizes=True,
         )
 
         # Загружаем обученные веса
@@ -84,12 +72,10 @@ def load_vit_model(
         model.eval()
         model.to(device)
 
-        # Загружаем feature extractor
         try:
-            feature_extractor = ViTImageProcessor.from_pretrained(model_name)
+            feature_extractor = ViTImageProcessor.from_pretrained(DEFAULT_MODEL_NAME)
         except Exception:
-            # Fallback на старый API для совместимости
-            feature_extractor = ViTFeatureExtractor.from_pretrained(model_name)
+            feature_extractor = ViTFeatureExtractor.from_pretrained(DEFAULT_MODEL_NAME)
 
         return model, feature_extractor
 

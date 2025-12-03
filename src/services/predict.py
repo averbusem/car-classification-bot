@@ -7,7 +7,7 @@ import torch
 from PIL import Image
 from transformers import ViTForImageClassification, ViTImageProcessor
 
-from src.models.vit import load_vit_model as _load_vit_model, get_car_class_name
+from src.models.vit import load_vit_model, get_car_class_name
 
 # Глобальные переменные для хранения загруженной модели
 _vit_model: Optional[ViTForImageClassification] = None
@@ -15,12 +15,12 @@ _vit_feature_extractor: Optional[ViTImageProcessor] = None
 _device: Optional[torch.device] = None
 
 
-def load_vit_model() -> None:
-    """Загружает ViT модель в память при старте приложения."""
+def init_vit_model() -> None:
+    """Инициализирует ViT модель в памяти при старте приложения."""
     global _vit_model, _vit_feature_extractor, _device
     
     _device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _vit_model, _vit_feature_extractor = _load_vit_model(device=_device)
+    _vit_model, _vit_feature_extractor = load_vit_model(device=_device)
 
 
 def predict_vit(image: Image.Image) -> Tuple[str, float, float]:
