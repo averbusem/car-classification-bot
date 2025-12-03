@@ -1,53 +1,54 @@
 """Сервис предсказаний для моделей классификации автомобилей."""
-
+import asyncio
 import time
-from typing import Optional, Tuple
+from typing import Tuple
 
 import torch
 from PIL import Image
-from transformers import ViTForImageClassification, ViTImageProcessor
 
-from src.models.vit import load_vit_model, get_car_class_name
-
-# Глобальные переменные для хранения загруженной модели
-_vit_model: Optional[ViTForImageClassification] = None
-_vit_feature_extractor: Optional[ViTImageProcessor] = None
-_device: Optional[torch.device] = None
+from src.config import settings
+from src.models.vit import CAR_CLASSES, VitModel
 
 
-def init_vit_model() -> None:
-    """Инициализирует ViT модель в памяти при старте приложения."""
-    global _vit_model, _vit_feature_extractor, _device
-    
-    _device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _vit_model, _vit_feature_extractor = load_vit_model(device=_device)
+class PredictionService:
+    """Отвечает за инференс ViT модели."""
+
+    def __init__(self, vit_model: VitModel) -> None:
+        self.vit = vit_model
+
+    def predict(self, image: Image.Image) -> Tuple[str, float, float]:
+        start = time.time()
+        encoding = self.vit.processor(image, return_tensors="pt")
+        pixel_values = encoding["pixel_values"].to(self.vit.device)
+
+        with torch.no_grad():
+            logits = self.vit.model(pixel_values=pixel_values).logits
+            probs = torch.nn.functional.softmax(logits, dim=1)[0]
+            class_idx = probs.argmax().item()
+            confidence = probs[class_idx].item() * 100
+
+        elapsed = (time.time() - start) * 1000
+        return self.vit.class_name(class_idx), confidence, elapsed
 
 
-def predict_vit(image: Image.Image) -> Tuple[str, float, float]:
+prediction_service = PredictionService(
+    VitModel(
+        model_path=settings.VIT_MODEL_PATH,
+        device=torch.device("cuda" if torch.cuda.is_available() else "cpu"),
+        class_names=CAR_CLASSES,
+    )
+)
+
+
+async def predict_vit_async(image: Image.Image) -> Tuple[str, float, float]:
     """
-    Выполняет предсказание ViT для изображения.
-    
+    Асинхронный wrapper для predict_vit.
+    Выполняет предсказание в отдельном потоке, не блокируя event loop.
+
     Args:
         image: PIL Image в формате RGB
-        
+
     Returns:
         Tuple[str, float, float]: (название класса, вероятность в процентах, время в мс)
     """
-    start_time = time.time()
-    
-    encoding = _vit_feature_extractor(image, return_tensors="pt")
-    pixel_values = encoding["pixel_values"].to(_device)
-    
-    with torch.no_grad():
-        outputs = _vit_model(pixel_values=pixel_values)
-        logits = outputs.logits
-        probabilities = torch.nn.functional.softmax(logits, dim=1)[0]
-        predicted_class_idx = torch.argmax(probabilities).item()
-        confidence = probabilities[predicted_class_idx].item()
-    
-    inference_time = (time.time() - start_time) * 1000  # в миллисекундах
-    class_name = get_car_class_name(predicted_class_idx)
-    confidence_percent = confidence * 100
-    
-    return class_name, confidence_percent, inference_time
-
+    return await asyncio.to_thread(prediction_service.predict, image)

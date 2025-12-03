@@ -2,7 +2,7 @@ from aiogram import Router, types
 from aiogram.filters import CommandStart
 from aiogram import F
 
-from src.services.async_wrapper import predict_vit_async
+from src.services.predict import predict_vit_async
 from src.utils.io import load_image_from_bytes
 
 
