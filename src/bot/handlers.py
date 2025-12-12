@@ -3,7 +3,7 @@ from aiogram.filters import CommandStart
 from aiogram import F
 
 from src.services.predict import predict_vit_async
-from src.utils.io import load_image_from_bytes
+from src.utils.image_loader import load_image_from_bytes
 
 
 router = Router()
